@@ -45,7 +45,47 @@ function escapeHtml(value) {
 }
 
 function formatMoney(value) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+  const locale = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[document.documentElement.lang] || 'es-ES';
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+}
+
+function renderStatistics() {
+  const totalValue = state.items.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+  const totalPaid = state.items.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+  $('#stats-count').textContent = String(state.items.length);
+  $('#stats-value').textContent = formatMoney(totalValue);
+  $('#stats-paid').textContent = formatMoney(totalPaid);
+  $('#stats-difference').textContent = formatMoney(totalValue - totalPaid);
+
+  const byGenre = new Map();
+  const byCondition = new Map();
+  const byYear = new Map();
+  state.items.forEach((item) => {
+    const genre = String(item.genre || '').trim() || t('unknown_genre');
+    byGenre.set(genre, (byGenre.get(genre) || 0) + (Number(item.value) || 0));
+    const condition = item.condition || 'unknown_condition';
+    byCondition.set(condition, (byCondition.get(condition) || 0) + 1);
+    const year = String(item.acquired || '').slice(0, 4);
+    if (/^\d{4}$/.test(year)) byYear.set(year, (byYear.get(year) || 0) + 1);
+  });
+  $('#genre-stats').innerHTML = byGenre.size ? [...byGenre].sort((a, b) => a[0].localeCompare(b[0])).map(([name, value]) => `<div class="stats-row"><span>${escapeHtml(name)}</span><strong>${escapeHtml(formatMoney(value))}</strong></div>`).join('') : `<p class="stats-empty">${escapeHtml(t('stats_empty'))}</p>`;
+  $('#condition-stats').innerHTML = byCondition.size ? [...byCondition].sort((a, b) => a[0].localeCompare(b[0])).map(([condition, count]) => `<div class="stats-row"><span>${escapeHtml(t(condition))}</span><strong>${count}</strong></div>`).join('') : `<p class="stats-empty">${escapeHtml(t('stats_empty'))}</p>`;
+  const years = [...byYear].sort((a, b) => Number(a[0]) - Number(b[0]));
+  const chart = $('#year-chart');
+  if (!years.length) {
+    chart.innerHTML = `<p class="stats-empty">${escapeHtml(t('stats_chart_empty'))}</p>`;
+    chart.setAttribute('aria-label', t('stats_chart_empty'));
+    return;
+  }
+  const max = Math.max(...years.map(([, count]) => count));
+  const width = Math.max(360, years.length * 68);
+  const bars = years.map(([year, count], index) => {
+    const x = 36 + index * 68;
+    const height = Math.max(4, (count / max) * 142);
+    const y = 160 - height;
+    return `<g><rect x="${x}" y="${y}" width="34" height="${height}" rx="5" fill="#a9ce86"><title>${year}: ${count} ${escapeHtml(t('pieces_short'))}</title></rect><text x="${x + 17}" y="184" text-anchor="middle">${year}</text><text x="${x + 17}" y="${Math.max(14, y - 7)}" text-anchor="middle">${count}</text></g>`;
+  }).join('');
+  chart.innerHTML = `<svg viewBox="0 0 ${width} 205" role="img" aria-label="${escapeHtml(t('stats_by_year'))}" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="160" x2="${width - 10}" y2="160" stroke="#414a3e"/>${bars}</svg>`;
 }
 
 function render() {
@@ -56,6 +96,7 @@ function render() {
   genreFilter.innerHTML = `<option value="" data-i18n="all_genres">${escapeHtml(t('all_genres'))}</option>${genres.map((genre) => `<option value="${escapeHtml(genre)}">${escapeHtml(genre)}</option>`).join('')}`;
   genreFilter.value = genres.includes(previousGenre) ? previousGenre : '';
   $('#item-count').textContent = String(state.items.length);
+  renderStatistics();
   const items = CollectionUtils.getVisibleItems(state.items, {
     query: $('#item-search').value,
     genre: genreFilter.value,
@@ -152,6 +193,24 @@ async function resizePhoto(file) {
 }
 
 $('#add-item').addEventListener('click', () => openForm());
+$('#generate-samples').addEventListener('click', () => {
+  const examples = [
+    ['sample-a', 'Luz de invierno', 'Els Fanals', 1981, 'Rock', 'mint', '2022-04-12', 18, 32],
+    ['sample-b', 'Ritmos del puerto', 'Mar Blau', 1976, 'Jazz', 'very_good', '2023-08-03', 24, 41],
+    ['sample-c', 'Noche abierta', 'La Brisa', 1990, 'Pop', 'good', '2023-11-19', 12, 19],
+    ['sample-d', 'Caminos', 'Trànsit', 1984, 'Rock', 'fair', '2024-02-26', 9, 15],
+    ['sample-e', 'Agua quieta', 'Núvol', 1979, 'Jazz', 'very_good', '2025-06-08', 21, 38]
+  ].filter(([id]) => !state.items.some((item) => item.id === id)).map(([id, title, artist, year, genre, condition, acquired, price, value]) => ({ id, title, artist, year, genre, condition, acquired, price, value, photo: '' }));
+  if (!examples.length) return;
+  state.items = [...examples, ...state.items];
+  if (saveItems()) render();
+});
+$('#clear-samples').addEventListener('click', () => {
+  const previous = state.items;
+  state.items = state.items.filter((item) => !String(item.id).startsWith('sample-'));
+  if (state.items.length === previous.length) return;
+  if (saveItems()) render(); else state.items = previous;
+});
 $('#close-dialog').addEventListener('click', () => dialog.close());
 $('#cancel-dialog').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', resetForm);
