@@ -2,7 +2,7 @@
 
 const STORAGE_KEY = 'colleccions-studio-items-v1';
 const MAX_PHOTO_SIDE = 600;
-const state = { texts: {}, items: [], pendingPhoto: '' };
+const state = { texts: {}, items: [], pendingPhoto: '', view: 'gallery' };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const dialog = $('#item-dialog');
@@ -15,6 +15,7 @@ function applyTexts() {
   $$('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
   $$('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
   $$('[data-i18n-title]').forEach((node) => { node.title = t(node.dataset.i18nTitle); });
+  $$('[data-i18n-aria-label]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel)); });
   document.title = t('app_title');
 }
 
@@ -49,18 +50,36 @@ function formatMoney(value) {
 
 function render() {
   const region = $('#items-region');
+  const genreFilter = $('#genre-filter');
+  const previousGenre = genreFilter.value;
+  const genres = [...new Set(state.items.map((item) => String(item.genre || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  genreFilter.innerHTML = `<option value="" data-i18n="all_genres">${escapeHtml(t('all_genres'))}</option>${genres.map((genre) => `<option value="${escapeHtml(genre)}">${escapeHtml(genre)}</option>`).join('')}`;
+  genreFilter.value = genres.includes(previousGenre) ? previousGenre : '';
   $('#item-count').textContent = String(state.items.length);
-  $('#list-count').textContent = String(state.items.length);
+  const items = CollectionUtils.getVisibleItems(state.items, {
+    query: $('#item-search').value,
+    genre: genreFilter.value,
+    condition: $('#condition-filter').value,
+    sort: $('#item-sort').value
+  });
+  $('#list-count').textContent = String(items.length);
+  region.classList.toggle('gallery-view', state.view === 'gallery');
+  region.classList.toggle('list-view', state.view === 'list');
   if (!state.items.length) {
     region.innerHTML = `<div class="empty-state"><div><div class="empty-mark" aria-hidden="true">✳</div><h3>${escapeHtml(t('empty_title'))}</h3><p>${escapeHtml(t('empty'))}</p></div></div>`;
     return;
   }
-  region.innerHTML = state.items.map((item) => `
-    <article class="item-row" aria-label="${escapeHtml(item.title)} — ${escapeHtml(item.artist)}">
+  if (!items.length) {
+    region.innerHTML = `<div class="empty-state"><div><div class="empty-mark" aria-hidden="true">⌕</div><h3>${escapeHtml(t('no_results_title'))}</h3><p>${escapeHtml(t('no_results'))}</p></div></div>`;
+    return;
+  }
+  region.innerHTML = items.map((item) => `
+    <article class="item-row ${state.view === 'gallery' ? 'gallery-card' : ''}" role="group" tabindex="0" data-open-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('open_item'))}: ${escapeHtml(item.title)} — ${escapeHtml(item.artist)}">
       ${item.photo ? `<img class="item-photo" src="${escapeHtml(item.photo)}" alt="${escapeHtml(t('cover_of'))} ${escapeHtml(item.title)}">` : `<div class="item-photo item-photo-placeholder" aria-hidden="true">♫</div>`}
       <div class="item-main"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.artist)} · ${escapeHtml(item.year)}</span></div>
       <div class="item-meta"><span>${escapeHtml(t('genre'))}</span><strong>${escapeHtml(item.genre)}</strong></div>
       <div class="item-meta"><span>${escapeHtml(t('condition'))}</span><strong class="condition-badge">${escapeHtml(t(item.condition))}</strong></div>
+      <div class="item-meta item-value"><span>${escapeHtml(t('value'))}</span><strong>${escapeHtml(formatMoney(item.value))}</strong></div>
       <div class="item-actions">
         <button class="icon-button" type="button" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('edit_item'))}: ${escapeHtml(item.title)}" title="${escapeHtml(t('edit'))}">✎</button>
         <button class="icon-button" type="button" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('delete_item'))}: ${escapeHtml(item.title)}" title="${escapeHtml(t('delete'))}">⌫</button>
@@ -154,7 +173,14 @@ $('#photo-file').addEventListener('change', async (event) => {
 
 $('#items-region').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
-  if (!button) return;
+  if (!button) {
+    const card = event.target.closest('[data-open-id]');
+    if (card) {
+      const item = state.items.find((entry) => entry.id === card.dataset.openId);
+      if (item) openForm(item);
+    }
+    return;
+  }
   const item = state.items.find((entry) => entry.id === button.dataset.id);
   if (!item) return;
   if (button.dataset.action === 'edit') openForm(item);
@@ -164,6 +190,30 @@ $('#items-region').addEventListener('click', (event) => {
     if (saveItems()) render();
   }
 });
+
+$('#items-region').addEventListener('keydown', (event) => {
+  if ((event.key !== 'Enter' && event.key !== ' ') || event.target.closest('button[data-action]')) return;
+  const card = event.target.closest('[data-open-id]');
+  if (!card) return;
+  event.preventDefault();
+  const item = state.items.find((entry) => entry.id === card.dataset.openId);
+  if (item) openForm(item);
+});
+
+['item-search', 'genre-filter', 'condition-filter', 'item-sort'].forEach((id) => {
+  const control = $(`#${id}`);
+  control.addEventListener(id === 'item-search' ? 'input' : 'change', render);
+});
+
+$$('.view-button').forEach((button) => button.addEventListener('click', () => {
+  state.view = button.dataset.view;
+  $$('.view-button').forEach((entry) => {
+    const active = entry === button;
+    entry.classList.toggle('active', active);
+    entry.setAttribute('aria-pressed', String(active));
+  });
+  render();
+}));
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
