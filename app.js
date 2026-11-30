@@ -1,22 +1,31 @@
 'use strict';
 
 const STORAGE_KEY = 'colleccions-studio-items-v1';
+const LANGUAGE_KEY = 'colleccions-studio-language-v1';
 const MAX_PHOTO_SIDE = 600;
-const state = { texts: {}, items: [], pendingPhoto: '', view: 'gallery' };
+const state = { texts: {}, allTexts: {}, language: 'es', items: [], pendingPhoto: '', view: 'gallery' };
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const dialog = $('#item-dialog');
 const form = $('#item-form');
 
 function t(key) { return state.texts[key] || key; }
+function locale() { return { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[state.language] || 'es-ES'; }
+function formatNumber(value) { return new Intl.NumberFormat(locale()).format(Number(value) || 0); }
+function formatDate(value) {
+  if (!value) return '';
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(date);
+}
 
 function applyTexts() {
-  document.documentElement.lang = 'es';
+  document.documentElement.lang = state.language;
   $$('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
   $$('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
   $$('[data-i18n-title]').forEach((node) => { node.title = t(node.dataset.i18nTitle); });
   $$('[data-i18n-aria-label]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel)); });
   document.title = t('app_title');
+  $('#language-select').value = state.language;
 }
 
 function loadItems() {
@@ -45,14 +54,13 @@ function escapeHtml(value) {
 }
 
 function formatMoney(value) {
-  const locale = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB' }[document.documentElement.lang] || 'es-ES';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
 }
 
 function renderStatistics() {
   const totalValue = state.items.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
   const totalPaid = state.items.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
-  $('#stats-count').textContent = String(state.items.length);
+  $('#stats-count').textContent = formatNumber(state.items.length);
   $('#stats-value').textContent = formatMoney(totalValue);
   $('#stats-paid').textContent = formatMoney(totalPaid);
   $('#stats-difference').textContent = formatMoney(totalValue - totalPaid);
@@ -69,7 +77,7 @@ function renderStatistics() {
     if (/^\d{4}$/.test(year)) byYear.set(year, (byYear.get(year) || 0) + 1);
   });
   $('#genre-stats').innerHTML = byGenre.size ? [...byGenre].sort((a, b) => a[0].localeCompare(b[0])).map(([name, value]) => `<div class="stats-row"><span>${escapeHtml(name)}</span><strong>${escapeHtml(formatMoney(value))}</strong></div>`).join('') : `<p class="stats-empty">${escapeHtml(t('stats_empty'))}</p>`;
-  $('#condition-stats').innerHTML = byCondition.size ? [...byCondition].sort((a, b) => a[0].localeCompare(b[0])).map(([condition, count]) => `<div class="stats-row"><span>${escapeHtml(t(condition))}</span><strong>${count}</strong></div>`).join('') : `<p class="stats-empty">${escapeHtml(t('stats_empty'))}</p>`;
+  $('#condition-stats').innerHTML = byCondition.size ? [...byCondition].sort((a, b) => a[0].localeCompare(b[0])).map(([condition, count]) => `<div class="stats-row"><span>${escapeHtml(t(condition))}</span><strong>${escapeHtml(formatNumber(count))}</strong></div>`).join('') : `<p class="stats-empty">${escapeHtml(t('stats_empty'))}</p>`;
   const years = [...byYear].sort((a, b) => Number(a[0]) - Number(b[0]));
   const chart = $('#year-chart');
   if (!years.length) {
@@ -83,7 +91,7 @@ function renderStatistics() {
     const x = 36 + index * 68;
     const height = Math.max(4, (count / max) * 142);
     const y = 160 - height;
-    return `<g><rect x="${x}" y="${y}" width="34" height="${height}" rx="5" fill="#a9ce86"><title>${year}: ${count} ${escapeHtml(t('pieces_short'))}</title></rect><text x="${x + 17}" y="184" text-anchor="middle">${year}</text><text x="${x + 17}" y="${Math.max(14, y - 7)}" text-anchor="middle">${count}</text></g>`;
+    return `<g><rect x="${x}" y="${y}" width="34" height="${height}" rx="5" fill="#a9ce86"><title>${formatNumber(year)}: ${formatNumber(count)} ${escapeHtml(t('pieces_short'))}</title></rect><text x="${x + 17}" y="184" text-anchor="middle">${formatNumber(year)}</text><text x="${x + 17}" y="${Math.max(14, y - 7)}" text-anchor="middle">${formatNumber(count)}</text></g>`;
   }).join('');
   chart.innerHTML = `<svg viewBox="0 0 ${width} 205" role="img" aria-label="${escapeHtml(t('stats_by_year'))}" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="160" x2="${width - 10}" y2="160" stroke="#414a3e"/>${bars}</svg>`;
 }
@@ -95,7 +103,7 @@ function render() {
   const genres = [...new Set(state.items.map((item) => String(item.genre || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   genreFilter.innerHTML = `<option value="" data-i18n="all_genres">${escapeHtml(t('all_genres'))}</option>${genres.map((genre) => `<option value="${escapeHtml(genre)}">${escapeHtml(genre)}</option>`).join('')}`;
   genreFilter.value = genres.includes(previousGenre) ? previousGenre : '';
-  $('#item-count').textContent = String(state.items.length);
+  $('#item-count').textContent = formatNumber(state.items.length);
   renderStatistics();
   const items = CollectionUtils.getVisibleItems(state.items, {
     query: $('#item-search').value,
@@ -103,7 +111,7 @@ function render() {
     condition: $('#condition-filter').value,
     sort: $('#item-sort').value
   });
-  $('#list-count').textContent = String(items.length);
+  $('#list-count').textContent = formatNumber(items.length);
   region.classList.toggle('gallery-view', state.view === 'gallery');
   region.classList.toggle('list-view', state.view === 'list');
   if (!state.items.length) {
@@ -117,7 +125,7 @@ function render() {
   region.innerHTML = items.map((item) => `
     <article class="item-row ${state.view === 'gallery' ? 'gallery-card' : ''}" role="group" tabindex="0" data-open-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('open_item'))}: ${escapeHtml(item.title)} — ${escapeHtml(item.artist)}">
       ${item.photo ? `<img class="item-photo" src="${escapeHtml(item.photo)}" alt="${escapeHtml(t('cover_of'))} ${escapeHtml(item.title)}">` : `<div class="item-photo item-photo-placeholder" aria-hidden="true">♫</div>`}
-      <div class="item-main"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.artist)} · ${escapeHtml(item.year)}</span></div>
+      <div class="item-main"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.artist)} · ${escapeHtml(formatNumber(item.year))} · ${escapeHtml(formatDate(item.acquired))}</span></div>
       <div class="item-meta"><span>${escapeHtml(t('genre'))}</span><strong>${escapeHtml(item.genre)}</strong></div>
       <div class="item-meta"><span>${escapeHtml(t('condition'))}</span><strong class="condition-badge">${escapeHtml(t(item.condition))}</strong></div>
       <div class="item-meta item-value"><span>${escapeHtml(t('value'))}</span><strong>${escapeHtml(formatMoney(item.value))}</strong></div>
@@ -195,11 +203,11 @@ async function resizePhoto(file) {
 $('#add-item').addEventListener('click', () => openForm());
 $('#generate-samples').addEventListener('click', () => {
   const examples = [
-    ['sample-a', 'Luz de invierno', 'Els Fanals', 1981, 'Rock', 'mint', '2022-04-12', 18, 32],
-    ['sample-b', 'Ritmos del puerto', 'Mar Blau', 1976, 'Jazz', 'very_good', '2023-08-03', 24, 41],
-    ['sample-c', 'Noche abierta', 'La Brisa', 1990, 'Pop', 'good', '2023-11-19', 12, 19],
-    ['sample-d', 'Caminos', 'Trànsit', 1984, 'Rock', 'fair', '2024-02-26', 9, 15],
-    ['sample-e', 'Agua quieta', 'Núvol', 1979, 'Jazz', 'very_good', '2025-06-08', 21, 38]
+    ['sample-a', t('sample_title_a'), t('sample_artist_a'), 1981, 'Rock', 'mint', '2022-04-12', 18, 32],
+    ['sample-b', t('sample_title_b'), t('sample_artist_b'), 1976, 'Jazz', 'very_good', '2023-08-03', 24, 41],
+    ['sample-c', t('sample_title_c'), t('sample_artist_c'), 1990, 'Pop', 'good', '2023-11-19', 12, 19],
+    ['sample-d', t('sample_title_d'), t('sample_artist_d'), 1984, 'Rock', 'fair', '2024-02-26', 9, 15],
+    ['sample-e', t('sample_title_e'), t('sample_artist_e'), 1979, 'Jazz', 'very_good', '2025-06-08', 21, 38]
   ].filter(([id]) => !state.items.some((item) => item.id === id)).map(([id, title, artist, year, genre, condition, acquired, price, value]) => ({ id, title, artist, year, genre, condition, acquired, price, value, photo: '' }));
   if (!examples.length) return;
   state.items = [...examples, ...state.items];
@@ -309,7 +317,10 @@ async function init() {
     const response = await fetch('textos.json');
     if (!response.ok) throw new Error('texts');
     const allTexts = await response.json();
-    state.texts = allTexts.es || {};
+    state.allTexts = allTexts;
+    const savedLanguage = localStorage.getItem(LANGUAGE_KEY);
+    state.language = ['ca', 'es', 'en'].includes(savedLanguage) ? savedLanguage : 'es';
+    state.texts = allTexts[state.language] || allTexts.es || {};
   } catch (error) {
     console.error('No se pudo cargar textos.json.', error);
     state.texts = {};
@@ -318,5 +329,15 @@ async function init() {
   loadItems();
   render();
 }
+
+$('#language-select').addEventListener('change', (event) => {
+  const language = event.target.value;
+  if (!['ca', 'es', 'en'].includes(language)) return;
+  state.language = language;
+  state.texts = state.allTexts[language] || state.allTexts.es || {};
+  localStorage.setItem(LANGUAGE_KEY, language);
+  applyTexts();
+  render();
+});
 
 init();
