@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101310">
   <title>Col·leccions Studio</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="collection.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -52,6 +53,16 @@
         </section>
 
         <div class="list-heading"><div><h2 data-i18n="your_pieces">Tus piezas</h2><p id="list-description" data-i18n="pieces_saved_locally">Piezas guardadas en este dispositivo</p></div><span id="list-count" class="count-pill">0</span></div>
+        <section class="collection-controls" aria-label="Controles de la colección">
+          <label class="search-control"><span class="visually-hidden" data-i18n="search_label">Buscar por título o artista</span><span aria-hidden="true">⌕</span><input id="item-search" type="search" data-i18n-placeholder="search_placeholder" placeholder="Buscar por título o artista"></label>
+          <label class="control-select"><select id="genre-filter" data-i18n-aria-label="filter_genre" aria-label="Filtrar por género"><option value="" data-i18n="all_genres">Todos los géneros</option></select></label>
+          <label class="control-select"><select id="condition-filter" data-i18n-aria-label="filter_condition" aria-label="Filtrar por estado"><option value="" data-i18n="all_conditions">Todos los estados</option><option value="mint" data-i18n="mint">Como nuevo</option><option value="very_good" data-i18n="very_good">Muy bueno</option><option value="good" data-i18n="good">Bueno</option><option value="fair" data-i18n="fair">Regular</option></select></label>
+          <label class="control-select sort-control"><select id="item-sort" data-i18n-aria-label="sort_label" aria-label="Ordenar piezas"><option value="acquired" data-i18n="sort_acquired">Adquisición: recientes</option><option value="year" data-i18n="sort_year">Año: más recientes</option><option value="value" data-i18n="sort_value">Valor: mayor primero</option></select></label>
+          <div class="view-switch" role="group" data-i18n-aria-label="view_mode">
+            <button class="view-button active" type="button" data-view="gallery" aria-pressed="true" data-i18n-aria-label="gallery_view">Galería</button>
+            <button class="view-button" type="button" data-view="list" aria-pressed="false" data-i18n-aria-label="list_view">Lista</button>
+          </div>
+        </section>
         <div id="items-region" class="items-region" aria-live="polite"></div>
       </section>
       <footer class="page-footer"><span data-i18n="footer_note">Hecho para coleccionar con intención.</span><span class="footer-status"><span class="local-dot" aria-hidden="true"></span><span data-i18n="all_changes_saved">Todos los cambios se guardan automáticamente</span></span></footer>
