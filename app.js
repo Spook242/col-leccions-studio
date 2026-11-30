@@ -1,0 +1,213 @@
+'use strict';
+
+const STORAGE_KEY = 'colleccions-studio-items-v1';
+const MAX_PHOTO_SIDE = 600;
+const state = { texts: {}, items: [], pendingPhoto: '' };
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const dialog = $('#item-dialog');
+const form = $('#item-form');
+
+function t(key) { return state.texts[key] || key; }
+
+function applyTexts() {
+  document.documentElement.lang = 'es';
+  $$('[data-i18n]').forEach((node) => { node.textContent = t(node.dataset.i18n); });
+  $$('[data-i18n-placeholder]').forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+  $$('[data-i18n-title]').forEach((node) => { node.title = t(node.dataset.i18nTitle); });
+  document.title = t('app_title');
+}
+
+function loadItems() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    state.items = Array.isArray(value) ? value.filter((item) => item && typeof item.id === 'string') : [];
+  } catch (error) {
+    state.items = [];
+    console.error('No se pudieron leer las piezas guardadas.', error);
+  }
+}
+
+function saveItems() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+    return true;
+  } catch (error) {
+    console.error('No se pudieron guardar las piezas.', error);
+    showError(t(error && error.name === 'QuotaExceededError' ? 'storage_full' : 'storage_error'));
+    return false;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
+function formatMoney(value) {
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+}
+
+function render() {
+  const region = $('#items-region');
+  $('#item-count').textContent = String(state.items.length);
+  $('#list-count').textContent = String(state.items.length);
+  if (!state.items.length) {
+    region.innerHTML = `<div class="empty-state"><div><div class="empty-mark" aria-hidden="true">✳</div><h3>${escapeHtml(t('empty_title'))}</h3><p>${escapeHtml(t('empty'))}</p></div></div>`;
+    return;
+  }
+  region.innerHTML = state.items.map((item) => `
+    <article class="item-row" aria-label="${escapeHtml(item.title)} — ${escapeHtml(item.artist)}">
+      ${item.photo ? `<img class="item-photo" src="${escapeHtml(item.photo)}" alt="${escapeHtml(t('cover_of'))} ${escapeHtml(item.title)}">` : `<div class="item-photo item-photo-placeholder" aria-hidden="true">♫</div>`}
+      <div class="item-main"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.artist)} · ${escapeHtml(item.year)}</span></div>
+      <div class="item-meta"><span>${escapeHtml(t('genre'))}</span><strong>${escapeHtml(item.genre)}</strong></div>
+      <div class="item-meta"><span>${escapeHtml(t('condition'))}</span><strong class="condition-badge">${escapeHtml(t(item.condition))}</strong></div>
+      <div class="item-actions">
+        <button class="icon-button" type="button" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('edit_item'))}: ${escapeHtml(item.title)}" title="${escapeHtml(t('edit'))}">✎</button>
+        <button class="icon-button" type="button" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('delete_item'))}: ${escapeHtml(item.title)}" title="${escapeHtml(t('delete'))}">⌫</button>
+      </div>
+    </article>`).join('');
+}
+
+function showError(message) {
+  const error = $('#form-error');
+  error.textContent = message;
+  error.hidden = false;
+}
+
+function hideError() { $('#form-error').hidden = true; $('#form-error').textContent = ''; }
+
+function resetForm() {
+  form.reset();
+  $('#item-id').value = '';
+  $('#photo-data').value = '';
+  $('#photo-name').textContent = t('choose_photo');
+  $('#photo-preview-wrap').hidden = true;
+  $('#photo-preview').removeAttribute('src');
+  state.pendingPhoto = '';
+  hideError();
+}
+
+function openForm(item = null) {
+  resetForm();
+  $('#dialog-title').textContent = item ? t('edit_piece') : t('new_piece');
+  $('#item-id').value = item?.id || '';
+  if (item) {
+    for (const key of ['title', 'artist', 'year', 'genre', 'condition', 'acquired', 'price', 'value']) form.elements.namedItem(key).value = item[key] ?? '';
+    if (item.photo) {
+      $('#photo-data').value = item.photo;
+      $('#photo-name').textContent = t('photo_selected');
+      $('#photo-preview').src = item.photo;
+      $('#photo-preview-wrap').hidden = false;
+    }
+  }
+  dialog.showModal();
+  $('[name="title"]', form).focus();
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(t('photo_read_error')));
+    reader.onload = () => resolve(reader.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function resizePhoto(file) {
+  if (!file.type.startsWith('image/')) throw new Error(t('photo_invalid'));
+  const source = await fileToDataUrl(file);
+  const image = new Image();
+  await new Promise((resolve, reject) => {
+    image.onload = resolve;
+    image.onerror = () => reject(new Error(t('photo_read_error')));
+    image.src = source;
+  });
+  const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error(t('photo_process_error'));
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+$('#add-item').addEventListener('click', () => openForm());
+$('#close-dialog').addEventListener('click', () => dialog.close());
+$('#cancel-dialog').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', resetForm);
+$('#photo-file').addEventListener('change', async (event) => {
+  const [file] = event.target.files || [];
+  if (!file) return;
+  hideError();
+  try {
+    state.pendingPhoto = await resizePhoto(file);
+    $('#photo-data').value = state.pendingPhoto;
+    $('#photo-name').textContent = t('photo_selected');
+    $('#photo-preview').src = state.pendingPhoto;
+    $('#photo-preview-wrap').hidden = false;
+  } catch (error) {
+    event.target.value = '';
+    showError(error.message || t('photo_read_error'));
+  }
+});
+
+$('#items-region').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const item = state.items.find((entry) => entry.id === button.dataset.id);
+  if (!item) return;
+  if (button.dataset.action === 'edit') openForm(item);
+  if (button.dataset.action === 'delete') {
+    if (!window.confirm(t('confirm_delete').replace('{title}', item.title))) return;
+    state.items = state.items.filter((entry) => entry.id !== item.id);
+    if (saveItems()) render();
+  }
+});
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  hideError();
+  if (!form.reportValidity()) return;
+  const data = new FormData(form);
+  const id = $('#item-id').value;
+  const current = state.items.find((item) => item.id === id);
+  const item = {
+    id: id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`),
+    title: String(data.get('title')).trim(),
+    artist: String(data.get('artist')).trim(),
+    year: Number(data.get('year')),
+    genre: String(data.get('genre')).trim(),
+    condition: String(data.get('condition')),
+    acquired: String(data.get('acquired')),
+    price: Number(data.get('price')),
+    value: Number(data.get('value')),
+    photo: $('#photo-data').value || current?.photo || '',
+    updatedAt: new Date().toISOString()
+  };
+  const previous = state.items;
+  state.items = current ? state.items.map((entry) => entry.id === id ? item : entry) : [item, ...state.items];
+  if (saveItems()) {
+    dialog.close();
+    render();
+  } else {
+    state.items = previous;
+  }
+});
+
+async function init() {
+  try {
+    const response = await fetch('textos.json');
+    if (!response.ok) throw new Error('texts');
+    const allTexts = await response.json();
+    state.texts = allTexts.es || {};
+  } catch (error) {
+    console.error('No se pudo cargar textos.json.', error);
+    state.texts = {};
+  }
+  applyTexts();
+  loadItems();
+  render();
+}
+
+init();
