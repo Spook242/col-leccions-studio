@@ -49,6 +49,42 @@ function saveItems() {
   }
 }
 
+function showDataMessage(message, isError = false) {
+  const node = $('#data-message');
+  node.textContent = message;
+  node.classList.toggle('is-error', isError);
+  node.hidden = false;
+}
+
+function downloadJson(filename, contents) {
+  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function replaceItems(items) {
+  const previous = state.items;
+  state.items = items;
+  if (!saveItems()) { state.items = previous; return false; }
+  render();
+  return true;
+}
+
+async function readSelectedFile(input, callback) {
+  const [file] = input.files || [];
+  input.value = '';
+  if (!file) return;
+  try { await callback(await file.text()); }
+  catch (error) {
+    console.error('No se pudo importar el archivo.', error);
+    const key = error instanceof SyntaxError && input.id === 'json-file' ? 'json_invalid' : (error.message || 'data_import_error');
+    showDataMessage(t(key), true);
+  }
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
@@ -339,5 +375,58 @@ $('#language-select').addEventListener('change', (event) => {
   applyTexts();
   render();
 });
+
+$('#export-data').addEventListener('click', () => {
+  const backup = {
+    format: 'colleccions-studio-backup', version: 1,
+    exportedAt: new Date().toISOString(), items: state.items,
+    configuration: { language: state.language, view: state.view }
+  };
+  downloadJson('colleccions-studio-datos.json', JSON.stringify(backup, null, 2));
+  showDataMessage(t('export_done'));
+});
+
+$('#import-json').addEventListener('click', () => $('#json-file').click());
+$('#json-file').addEventListener('change', (event) => readSelectedFile(event.target, (text) => {
+  const backup = DataUtils.validateBackup(JSON.parse(text));
+  if (!window.confirm(t('confirm_import'))) return;
+  const oldItems = state.items;
+  const oldLanguage = state.language;
+  const oldView = state.view;
+  state.items = backup.items;
+  state.view = backup.configuration.view;
+  state.language = backup.configuration.language;
+  state.texts = state.allTexts[state.language] || state.allTexts.es || {};
+  if (!saveItems()) {
+    state.items = oldItems; state.language = oldLanguage; state.view = oldView;
+    state.texts = state.allTexts[oldLanguage] || state.allTexts.es || {};
+    showDataMessage(t('data_save_error'), true);
+    return;
+  }
+  try { localStorage.setItem(LANGUAGE_KEY, state.language); }
+  catch (error) {
+    state.items = oldItems; state.language = oldLanguage; state.view = oldView;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(oldItems));
+    localStorage.setItem(LANGUAGE_KEY, oldLanguage);
+    state.texts = state.allTexts[oldLanguage] || state.allTexts.es || {};
+    throw new Error('data_save_error');
+  }
+  applyTexts();
+  $$('.view-button').forEach((button) => {
+    const active = button.dataset.view === state.view;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  render();
+  showDataMessage(t('import_done'));
+}));
+
+$('#import-csv').addEventListener('click', () => $('#csv-file').click());
+$('#csv-file').addEventListener('change', (event) => readSelectedFile(event.target, (text) => {
+  const imported = DataUtils.parseCsv(text);
+  if (!window.confirm(t('confirm_import'))) return;
+  if (replaceItems(imported)) showDataMessage(t('import_done'));
+  else throw new Error('data_save_error');
+}));
 
 init();

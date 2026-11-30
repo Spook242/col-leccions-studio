@@ -7,6 +7,7 @@
   <title>Col·leccions Studio</title>
   <link rel="stylesheet" href="styles.css">
   <script src="collection.js" defer></script>
+  <script src="data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -21,6 +22,7 @@
         <a class="nav-link active" href="#coleccion" aria-current="page">
           <span class="nav-icon" aria-hidden="true">▦</span><span data-i18n="collection">Colección</span>
         </a>
+        <a class="nav-link" href="#configuracion"><span class="nav-icon" aria-hidden="true">⚙</span><span data-i18n="settings">Configuración</span></a>
       </nav>
       <div class="sidebar-bottom">
         <div class="local-note"><span class="local-dot" aria-hidden="true"></span><span data-i18n="local_note">Tus datos se guardan en este dispositivo</span></div>
@@ -69,6 +71,13 @@
           </div>
         </section>
         <div id="items-region" class="items-region" aria-live="polite"></div>
+      </section>
+      <section id="configuracion" class="page-section settings-section" aria-labelledby="settings-title">
+        <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="settings">Configuración</span></div><h1 id="settings-title" data-i18n="settings_title">Configuración</h1><p class="page-subtitle" data-i18n="data_settings_intro">Exporta o importa una copia de los datos de tu colección.</p></div></div>
+        <div class="settings-card"><h2 data-i18n="data_backup">Copia de seguridad</h2><p data-i18n="data_backup_help">El archivo JSON incluye todas las piezas, fotos y preferencias.</p><button id="export-data" class="button button-primary" type="button" data-i18n="export">Exportar datos</button></div>
+        <div class="settings-card"><h2 data-i18n="import_json_title">Importar desde JSON</h2><p data-i18n="import_json_help">La importación reemplaza los datos actuales si el archivo es válido.</p><input id="json-file" class="visually-hidden" type="file" accept=".json,application/json"><button id="import-json" class="button button-quiet" type="button" data-i18n="import_json">Importar datos desde JSON</button></div>
+        <div class="settings-card"><h2 data-i18n="import_csv_title">Importar desde CSV</h2><p data-i18n="import_csv_help">Usa el formato de col_leccio_exemple.csv. La importación reemplaza las piezas actuales.</p><input id="csv-file" class="visually-hidden" type="file" accept=".csv,text/csv"><button id="import-csv" class="button button-quiet" type="button" data-i18n="import_csv">Importar CSV</button></div>
+        <p id="data-message" class="data-message" role="status" aria-live="polite" hidden></p>
       </section>
       <footer class="page-footer"><span data-i18n="footer_note">Hecho para coleccionar con intención.</span><span class="footer-status"><span class="local-dot" aria-hidden="true"></span><span data-i18n="all_changes_saved">Todos los cambios se guardan automáticamente</span></span></footer>
     </main>
