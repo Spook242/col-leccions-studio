@@ -1,0 +1,12 @@
+{
+  "name": "col-leccions-studio",
+  "version": "1.0.0",
+  "description": "Inventari local de col·leccions",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^39.8.10"
+  }
+}
