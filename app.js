@@ -350,9 +350,14 @@ form.addEventListener('submit', (event) => {
 
 async function init() {
   try {
-    const response = await fetch('textos.json');
-    if (!response.ok) throw new Error('texts');
-    const allTexts = await response.json();
+    let allTexts;
+    if (window.desktopData) {
+      allTexts = await window.desktopData.loadTexts();
+    } else {
+      const response = await fetch('textos.json');
+      if (!response.ok) throw new Error('texts');
+      allTexts = await response.json();
+    }
     state.allTexts = allTexts;
     const savedLanguage = localStorage.getItem(LANGUAGE_KEY);
     state.language = ['ca', 'es', 'en'].includes(savedLanguage) ? savedLanguage : 'es';
