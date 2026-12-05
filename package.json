@@ -4,9 +4,27 @@
   "description": "Inventari local de col·leccions",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win"
   },
   "devDependencies": {
-    "electron": "^39.8.10"
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.cibernarium.colleccionsstudio",
+    "productName": "Col·leccions Studio",
+    "directories": {
+      "buildResources": "."
+    },
+    "win": {
+      "icon": "icona.png",
+      "target": "nsis",
+      "artifactName": "Colleccions-Studio-Setup-${version}.exe"
+    },
+    "nsis": {
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
