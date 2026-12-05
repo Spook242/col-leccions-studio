@@ -34,10 +34,10 @@ Marqueu cada comprovació quan passi. Codex les ha de revisar abans de donar una
 - [ ] Les dades es mantenen entre sessions de l'app instal·lada.
 
 ## Etapa 10 · Landing
-- [ ] `docs/index.html` presenta l'app amb titular, subtítol, tres avantatges, captura i botó de descàrrega.
-- [ ] Els textos són originals i no copien el web de referència.
-- [ ] Les fonts, els colors i els espais segueixen `docs/estil.md`.
-- [ ] Es veu bé a 1440 px i a 390 px d'amplada.
+- [x] `docs/index.html` presenta l'app amb titular, subtítol, tres avantatges, captura i botó de descàrrega.
+- [x] Els textos són originals i no copien el web de referència.
+- [x] Les fonts, els colors i els espais segueixen `docs/estil.md`.
+- [x] Es veu bé a 1440 px i a 390 px d'amplada.
 
 ## Etapa 11 · Publicació
 - [ ] El repositori `col-leccions-studio` és a GitHub amb el README.

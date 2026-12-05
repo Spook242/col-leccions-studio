@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="description" content="Col·leccions Studio te ayuda a organizar las piezas de tu colección, consultar su estado y seguir su valor desde tu ordenador.">
+  <title>Col·leccions Studio — Tu colección, en orden</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5f0;
+      --surface: #fff;
+      --ink: #202321;
+      --muted: #68716c;
+      --line: #dde1dc;
+      --accent: #c65d3a;
+      --accent-ink: #a94b2d;
+      --accent-action: #b85132;
+      --accent-hover: #a4472d;
+      --soft: #f4d6c8;
+      --green: #39745a;
+      --font-body: Inter, "Segoe UI", Arial, sans-serif;
+      --font-display: Manrope, Inter, "Segoe UI", Arial, sans-serif;
+      --content: 1160px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 400 16px/1.5 var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+    .wrap { width: min(var(--content), calc(100% - 48px)); margin-inline: auto; }
+    .site-header { height: 76px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font: 700 17px/1.15 var(--font-display); letter-spacing: -.035em; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 7px; font-size: 19px; }
+    .brand small { display: block; color: var(--muted); font: 500 11px/1.3 var(--font-body); letter-spacing: .12em; text-transform: uppercase; }
+    .header-link { color: var(--muted); font-size: 14px; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    .hero { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: center; gap: 64px; padding-block: 74px 82px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 18px; color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--green); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: var(--font-display); }
+    h1 { max-width: 540px; margin-bottom: 18px; font-size: clamp(38px, 4.1vw, 58px); line-height: 1.06; letter-spacing: -.055em; }
+    .hero-copy { max-width: 490px; margin-bottom: 28px; color: var(--muted); font-size: 18px; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .button { min-height: 48px; display: inline-flex; justify-content: center; align-items: center; gap: 10px; padding: 11px 18px; border: 1px solid transparent; border-radius: 6px; background: var(--accent-action); color: white; font-size: 15px; font-weight: 650; text-decoration: none; transition: background-color .15s ease, transform .15s ease; }
+    .button:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+    .download-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+    .capture-frame { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 16px 38px rgb(32 35 33 / 9%); }
+    .capture-frame img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 5px; }
+    .capture-caption { display: flex; align-items: center; gap: 8px; padding: 11px 4px 1px; color: var(--muted); font-size: 12px; }
+    .capture-caption::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .section { padding-block: 72px; }
+    .section-head { max-width: 600px; margin-bottom: 32px; }
+    .section-kicker { margin-bottom: 8px; color: var(--accent-ink); font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    h2 { margin-bottom: 10px; font-size: clamp(28px, 3vw, 36px); line-height: 1.15; letter-spacing: -.04em; }
+    .section-intro { margin-bottom: 0; color: var(--muted); }
+    .benefits { background: #fff; }
+    .benefit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .benefit-card { min-height: 206px; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+    .number { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 25px; border-radius: 6px; background: var(--soft); color: var(--ink); font-size: 14px; font-weight: 700; }
+    h3 { margin-bottom: 8px; font-size: 20px; line-height: 1.3; letter-spacing: -.025em; }
+    .benefit-card p, .step p { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: step; }
+    .step { position: relative; padding-top: 20px; border-top: 1px solid var(--line); counter-increment: step; }
+    .step::before { content: "0" counter(step); display: block; margin-bottom: 20px; color: var(--accent-ink); font: 700 14px/1 var(--font-display); }
+    .download-band { padding-block: 44px; background: var(--ink); color: white; }
+    .download-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+    .download-band h2 { margin-bottom: 6px; font-size: 28px; }
+    .download-band p { margin-bottom: 0; color: #c6cbc7; font-size: 14px; }
+    .download-band .button { flex: 0 0 auto; }
+    .faq { background: #fff; }
+    .faq-list { max-width: 820px; border-top: 1px solid var(--line); }
+    details { border-bottom: 1px solid var(--line); }
+    summary { position: relative; padding: 19px 36px 19px 0; cursor: pointer; list-style: none; font-weight: 650; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; position: absolute; top: 16px; right: 4px; color: var(--accent); font-size: 22px; font-weight: 400; }
+    details[open] summary::after { content: "−"; }
+    summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    details p { max-width: 700px; margin: -4px 0 20px; color: var(--muted); font-size: 14px; }
+    .site-footer { padding-block: 24px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 12px; }
+    .footer-inner p { margin: 0; }
+    .footer-brand { color: var(--ink); font-weight: 650; }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; gap: 38px; padding-block: 52px 60px; }
+      .hero-text { max-width: 620px; }
+      .benefit-grid { grid-template-columns: 1fr; }
+      .benefit-card { min-height: auto; }
+      .number { margin-bottom: 17px; }
+      .steps { gap: 22px; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 32px, var(--content)); }
+      .site-header { height: 64px; }
+      .header-link { font-size: 12px; }
+      .brand { font-size: 15px; }
+      .brand-mark { width: 32px; height: 32px; }
+      .hero { gap: 30px; padding-block: 44px 48px; }
+      h1 { font-size: 36px; }
+      .hero-copy { font-size: 16px; }
+      .actions { align-items: stretch; }
+      .actions .button { width: 100%; }
+      .capture-frame { padding: 6px; }
+      .capture-caption { font-size: 11px; }
+      .section { padding-block: 48px; }
+      .steps { grid-template-columns: 1fr; gap: 22px; }
+      .step { padding-top: 14px; }
+      .step::before { margin-bottom: 12px; }
+      .download-inner { align-items: flex-start; flex-direction: column; }
+      .download-band .button { width: 100%; }
+      .footer-inner { align-items: flex-start; flex-direction: column; gap: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#inicio" aria-label="Col·leccions Studio, inicio">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>Col·leccions<small>Studio</small></span>
+      </a>
+      <a class="header-link" href="#como-funciona">Cómo funciona</a>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="eyebrow">Tu inventario personal</p>
+        <h1 id="hero-title">Tu colección, en orden.</h1>
+        <p class="hero-copy">Guarda cada pieza, consulta su estado y ten a mano lo que pagaste y lo que vale. Todo, desde una aplicación sencilla para tu ordenador.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/Spook242/col-leccions-studio/releases/latest/download/Colleccions-Studio-Setup-1.0.0.exe">Descargar para Windows <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="download-note">Para Windows · Instalador de escritorio</p>
+      </div>
+      <figure class="capture-frame">
+        <img src="captura.png" alt="Vista de Col·leccions Studio con una colección de discos, filtros y resumen de valor" width="1425" height="990">
+        <figcaption class="capture-caption">Tu colección guardada en el dispositivo</figcaption>
+      </figure>
+    </section>
+
+    <section class="benefits section" aria-labelledby="benefits-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">Lo esencial, a la vista</p>
+          <h2 id="benefits-title">Una forma clara de llevar tu colección</h2>
+          <p class="section-intro">Registra tus piezas y encuentra sus datos cuando los necesites.</p>
+        </div>
+        <div class="benefit-grid">
+          <article class="benefit-card"><span class="number" aria-hidden="true">01</span><h3>Todo en una ficha</h3><p>Anota título, año, estado, precio y valor estimado. Añade una foto para reconocer la pieza de un vistazo.</p></article>
+          <article class="benefit-card"><span class="number" aria-hidden="true">02</span><h3>Busca y organiza</h3><p>Filtra por género o estado, busca por título y artista, y cambia entre galería y lista.</p></article>
+          <article class="benefit-card"><span class="number" aria-hidden="true">03</span><h3>Consulta el conjunto</h3><p>Revisa cuántas piezas tienes, cuánto has pagado y cuál es el valor estimado de la colección.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="wrap section" aria-labelledby="steps-title">
+      <div class="section-head">
+        <p class="section-kicker">Empieza en unos minutos</p>
+        <h2 id="steps-title">Cómo funciona</h2>
+      </div>
+      <div class="steps">
+        <article class="step"><h3>Añade una pieza</h3><p>Completa sus datos y, si quieres, incorpora una foto desde tu ordenador.</p></article>
+        <article class="step"><h3>Ordena tus registros</h3><p>Busca, filtra y consulta la colección en el formato que te resulte más cómodo.</p></article>
+        <article class="step"><h3>Revisa tus cifras</h3><p>Consulta los totales y exporta una copia de tus datos cuando lo necesites.</p></article>
+      </div>
+    </section>
+
+    <section class="download-band" aria-labelledby="download-title">
+      <div class="wrap download-inner">
+        <div><h2 id="download-title">Empieza a catalogar tu colección</h2><p>Descarga la aplicación para Windows e instala Col·leccions Studio en tu ordenador.</p></div>
+        <a class="button" href="https://github.com/Spook242/col-leccions-studio/releases/latest/download/Colleccions-Studio-Setup-1.0.0.exe">Descargar para Windows <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="faq section" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head"><p class="section-kicker">Dudas habituales</p><h2 id="faq-title">Preguntas frecuentes</h2></div>
+        <div class="faq-list">
+          <details><summary>¿Dónde se guardan mis datos?</summary><p>La colección se guarda en el dispositivo donde usas la aplicación. Puedes exportar una copia en formato JSON desde Configuración.</p></details>
+          <details><summary>¿Puedo añadir fotos a las piezas?</summary><p>Sí. Al crear o editar una ficha puedes elegir una foto de tu ordenador. La aplicación reduce la imagen para que ocupe menos espacio.</p></details>
+          <details><summary>¿Qué información puedo registrar?</summary><p>El título, artista, año, género, estado, precio de compra, valor estimado, fecha de adquisición y una foto opcional.</p></details>
+          <details><summary>¿En qué sistema puedo instalarla?</summary><p>Esta descarga corresponde al instalador para Windows. La landing indica la versión disponible en la página de releases del proyecto.</p></details>
+          <details><summary>¿Cuesta algo descargarla?</summary><p>La aplicación se distribuye desde la página de releases del proyecto. Consulta allí las condiciones y el archivo de la versión disponible.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner"><p class="footer-brand">Col·leccions Studio</p><p>Tu colección, organizada en tu ordenador.</p></div>
+  </footer>
+</body>
+</html>
